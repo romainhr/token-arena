@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "token_arena",
+  "project_id": "08e438f8-8cba-4ae5-843b-388a941d6e24"
+}
