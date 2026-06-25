@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.vsix
+.DS_Store
+
+# backend
+tokenarena.db
+tokenarena.db-*
+*.db-shm
+*.db-wal

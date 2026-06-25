@@ -1,0 +1,183 @@
+<style>
+  :root {
+    --ink: #0f1216;
+    --panel: #161b22;
+    --panel-2: #1b212a;
+    --line: #232a33;
+    --text: #e6e9ee;
+    --muted: #8b97a6;
+    --gold: #f2c14e;
+    --gold-dim: #8a6a23;
+    --live: #4ec9b0;
+    --warn: #e0884a;
+    --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--ink); color: var(--text);
+    font-family: var(--sans); font-size: 14px; line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 64px; }
+
+  /* topbar */
+  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand .prompt { font-family: var(--mono); color: var(--gold); font-size: 22px; }
+  .brand h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: .14em; }
+  .brand .sub { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+  .week { font-family: var(--mono); font-size: 12px; color: var(--gold);
+          border: 1px solid var(--gold-dim); padding: 5px 11px; border-radius: 999px; }
+
+  /* kpis */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 26px 0 30px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .kpi .k { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .kpi .v { font-family: var(--mono); font-size: 30px; font-weight: 700; margin-top: 6px;
+            font-variant-numeric: tabular-nums; }
+  .kpi.prize { background: linear-gradient(180deg, rgba(242,193,78,.10), rgba(242,193,78,.02));
+               border-color: var(--gold-dim); }
+  .kpi.prize .v { color: var(--gold); }
+  .kpi .leader { font-size: 15px; font-weight: 700; margin-top: 8px; font-family: var(--sans); }
+
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted);
+       margin: 0 0 12px; font-weight: 700; }
+
+  /* league table */
+  .standings { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+             text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--line); font-weight: 600; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody td { padding: 13px 16px; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child td { border-bottom: none; }
+  .rank { font-family: var(--mono); color: var(--muted); width: 40px; }
+  .team-name { font-weight: 600; }
+  .score { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .pot-cell { font-family: var(--mono); color: var(--gold); font-weight: 700; }
+  tr.lead td { background: rgba(242,193,78,.06); }
+  tr.lead .rank { color: var(--gold); }
+  tr.lead td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
+  .chip { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; padding: 2px 8px;
+          border-radius: 999px; margin-left: 8px; vertical-align: middle; }
+  .chip.live { color: var(--live); border: 1px solid rgba(78,201,176,.4); }
+  .chip.warn { color: var(--warn); border: 1px solid rgba(224,136,74,.4); }
+
+  /* team cards */
+  .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-top: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .card-head .name { font-weight: 700; font-size: 15px; }
+  .card-head .pot { font-family: var(--mono); color: var(--gold); font-weight: 700; }
+  .winner { margin: 12px 0 14px; font-size: 13px; color: var(--muted); }
+  .winner b { color: var(--text); }
+  .winner .takes { color: var(--gold); }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin: 7px 0; }
+  .bar-row .who { width: 84px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-row .who.me { color: var(--gold); }
+  .track { flex: 1; height: 8px; background: var(--panel-2); border-radius: 999px; overflow: hidden; }
+  .fill { height: 100%; background: var(--muted); border-radius: 999px; width: 0; transition: width .7s cubic-bezier(.2,.7,.2,1); }
+  .fill.top { background: linear-gradient(90deg, var(--gold-dim), var(--gold)); }
+  .bar-row .n { font-family: var(--mono); font-size: 12px; color: var(--muted); width: 56px; text-align: right;
+                font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); padding: 28px; text-align: center; }
+  .foot { color: var(--muted); font-size: 11px; margin-top: 28px; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <span class="prompt">$_</span>
+      <div>
+        <h1>TOKENARENA</h1>
+        <div class="sub">Liga interna · quién mejor usa la IA</div>
+      </div>
+    </div>
+    <div class="week" id="week">—</div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Clasificación de la liga</h2>
+  <div class="standings" id="standings"></div>
+
+  <h2 style="margin-top:30px">La carrera dentro de cada equipo</h2>
+  <div class="teams" id="teams"></div>
+
+  <div class="foot">winner-takes-all · el pote de cada equipo se lo lleva quien tenga mayor Score al cerrar la semana</div>
+</div>
+
+<script>
+  const fmt = (n) => Math.round(n).toLocaleString("es-ES");
+  const compact = (n) => {
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(".0", "") + "M";
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(".0", "") + "k";
+    return String(n);
+  };
+  const pot = (cents) => fmt(cents / 100);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function render(data) {
+    document.getElementById("week").textContent = "semana " + data.weekId;
+
+    const leader = data.teams[0];
+    document.getElementById("kpis").innerHTML = `
+      <div class="kpi"><div class="k">Equipos</div><div class="v">${data.totals.teams}</div></div>
+      <div class="kpi"><div class="k">Participantes</div><div class="v">${data.totals.participants}</div></div>
+      <div class="kpi prize"><div class="k">Pote total en juego</div><div class="v">${pot(data.totals.potCents)}</div></div>
+      <div class="kpi"><div class="k">Líder de la liga</div>
+        <div class="leader">${leader ? esc(leader.teamName) : "—"}</div>
+        <div class="k" style="margin-top:4px">${leader ? compact(leader.weekScore) + " Score" : ""}</div></div>`;
+
+    document.getElementById("standings").innerHTML = data.teams.length ? `
+      <table>
+        <thead><tr><th>#</th><th>Equipo</th><th class="num">Miembros</th><th class="num">Score semana</th><th class="num">Pote</th></tr></thead>
+        <tbody>
+        ${data.teams.map((t, i) => `
+          <tr class="${i === 0 ? "lead" : ""}">
+            <td class="rank">${i + 1}</td>
+            <td class="team-name">${esc(t.teamName)}${
+              t.eligible ? '' : '<span class="chip warn">mín. 2</span>'}</td>
+            <td class="num">${t.members}</td>
+            <td class="num score">${fmt(t.weekScore)}</td>
+            <td class="num pot-cell">${pot(t.potCents)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>` : `<div class="empty">Todavía no hay equipos compitiendo esta semana.</div>`;
+
+    document.getElementById("teams").innerHTML = data.teams.map((t) => {
+      const max = Math.max(1, ...t.entries.map((e) => e.weekScore));
+      const bars = t.entries.length ? t.entries.map((e, i) => `
+        <div class="bar-row">
+          <span class="who${i === 0 ? " me" : ""}">${esc(e.displayName)}</span>
+          <span class="track"><span class="fill ${i === 0 ? "top" : ""}" data-w="${Math.round((e.weekScore / max) * 100)}"></span></span>
+          <span class="n">${compact(e.weekScore)}</span>
+        </div>`).join("") : `<div class="empty" style="padding:10px">Sin actividad aún</div>`;
+      const w = t.projectedWinner;
+      return `<div class="card">
+        <div class="card-head"><span class="name">${esc(t.teamName)}</span><span class="pot">${pot(t.potCents)}</span></div>
+        <div class="winner">${
+          w ? `Ahora mismo <b>${esc(w.displayName)}</b> <span class="takes">se lleva el pote</span>`
+            : "Nadie puntúa todavía"}${
+          t.eligible ? '' : ' · <span class="chip warn">faltan miembros</span>'}</div>
+        ${bars}
+      </div>`;
+    }).join("");
+
+    requestAnimationFrame(() => {
+      document.querySelectorAll(".fill").forEach((f) => { f.style.width = f.dataset.w + "%"; });
+    });
+  }
+
+  (async () => {
+    let data = window.__DATA__;
+    if (!data) {
+      try { data = await (await fetch("/v1/dashboard")).json(); }
+      catch (e) { document.getElementById("standings").innerHTML = '<div class="empty">No se pudo cargar el backend.</div>'; return; }
+    }
+    render(data);
+  })();
+</script>

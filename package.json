@@ -1,0 +1,83 @@
+{
+  "name": "token-arena",
+  "displayName": "TokenArena",
+  "description": "Compite con tu equipo por quien mejor usa la IA. Ads en la terminal alimentan un pote semanal; gana el de mayor Score.",
+  "version": "0.0.1",
+  "publisher": "gosocket",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "tokenArena.openPanel",
+        "title": "TokenArena: Abrir panel del equipo"
+      },
+      {
+        "command": "tokenArena.showStats",
+        "title": "TokenArena: Ver mi Score y estado del equipo"
+      },
+      {
+        "command": "tokenArena.refresh",
+        "title": "TokenArena: Recalcular métricas ahora"
+      },
+      {
+        "command": "tokenArena.joinTeam",
+        "title": "TokenArena: Unirse a un equipo con código"
+      }
+    ],
+    "configuration": {
+      "title": "TokenArena",
+      "properties": {
+        "tokenArena.pollIntervalSeconds": {
+          "type": "number",
+          "default": 60,
+          "description": "Cada cuántos segundos se releen las métricas de uso de IA."
+        },
+        "tokenArena.dailyTokenCap": {
+          "type": "number",
+          "default": 2000000,
+          "description": "Tope diario de tokens que cuentan para el Score (anti-abuso)."
+        },
+        "tokenArena.teamCode": {
+          "type": "string",
+          "default": "",
+          "description": "Código de tu equipo. Vacío = todavía no unido."
+        },
+        "tokenArena.displayName": {
+          "type": "string",
+          "default": "",
+          "description": "Tu nombre en el leaderboard. Vacío = se usa el usuario del sistema."
+        },
+        "tokenArena.serverUrl": {
+          "type": "string",
+          "default": "",
+          "description": "URL del backend de TokenArena. Vacío = modo offline (solo local)."
+        },
+        "tokenArena.adRotationSeconds": {
+          "type": "number",
+          "default": 20,
+          "description": "Cada cuántos segundos rota el anuncio mostrado en la status bar."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.4.0"
+  }
+}

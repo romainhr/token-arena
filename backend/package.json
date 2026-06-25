@@ -1,0 +1,20 @@
+{
+  "name": "token-arena-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend Fase 1 de TokenArena: equipos, invitaciones, sync de Score, cierre semanal winner-takes-all y liga global.",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc -p ./",
+    "start": "node dist/server.js",
+    "dev": "tsc -w -p ./",
+    "seed": "node dist/seed.js"
+  },
+  "dependencies": {
+    "fastify": "^4.28.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.1",
+    "typescript": "^5.4.0"
+  }
+}
