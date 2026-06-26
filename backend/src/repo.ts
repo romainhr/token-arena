@@ -1,6 +1,6 @@
 import * as crypto from "crypto";
 import { SqlDriver } from "./data/SqlDriver";
-import { openSqlite } from "./db";
+import { openStore } from "./db";
 import {
   DashboardData,
   LeaderboardEntry,
@@ -171,15 +171,15 @@ export class Repo {
   private async buildLeaderboard(team: Team, weekId: string): Promise<TeamLeaderboard> {
     const { startDate, endDate } = weekRange(weekId);
     const rows = await this.driver.all<any>(
-      `SELECT u.id userId, u.display_name displayName,
-              SUM(d.score) weekScore,
-              SUM(d.tokens_norm) tokensNorm,
-              COUNT(DISTINCT d.date) activeDays
+      `SELECT u.id "userId", u.display_name "displayName",
+              SUM(d.score) "weekScore",
+              SUM(d.tokens_norm) "tokensNorm",
+              COUNT(DISTINCT d.date) "activeDays"
        FROM daily_scores d
        JOIN users u ON u.id = d.user_id
        WHERE d.team_id = ? AND d.date BETWEEN ? AND ?
-       GROUP BY u.id
-       ORDER BY weekScore DESC`,
+       GROUP BY u.id, u.display_name
+       ORDER BY "weekScore" DESC`,
       [team.id, startDate, endDate]
     );
 
@@ -208,13 +208,13 @@ export class Repo {
   async league(weekId = currentWeekId()): Promise<LeagueEntry[]> {
     const { startDate, endDate } = weekRange(weekId);
     const rows = await this.driver.all<any>(
-      `SELECT t.id teamId, t.name teamName,
-              COALESCE(SUM(d.score),0) weekScore,
+      `SELECT t.id "teamId", t.name "teamName",
+              COALESCE(SUM(d.score),0) "weekScore",
               (SELECT COUNT(*) FROM team_members m WHERE m.team_id = t.id AND m.active = 1) members
        FROM teams t
        LEFT JOIN daily_scores d ON d.team_id = t.id AND d.date BETWEEN ? AND ?
-       GROUP BY t.id
-       ORDER BY weekScore DESC`,
+       GROUP BY t.id, t.name
+       ORDER BY "weekScore" DESC`,
       [startDate, endDate]
     );
     return rows.map((r) => ({
@@ -295,9 +295,9 @@ export class Repo {
   }
 }
 
-/** Crea un Repo respaldado por SQLite ya migrado. */
+/** Crea un Repo respaldado por el almacén del entorno (Postgres si DATABASE_URL, si no SQLite). */
 export async function createRepo(dbPath?: string, now?: () => number): Promise<Repo> {
-  return new Repo(await openSqlite(dbPath), now);
+  return new Repo(await openStore(dbPath), now);
 }
 
 export class HttpError extends Error {

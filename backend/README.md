@@ -15,6 +15,21 @@ npm run build
 npm start            # escucha en :8787 (PORT para cambiarlo)
 ```
 
+### Almacén de datos (SQLite ↔ Postgres)
+
+La capa de datos elige el motor por entorno (ver `db.ts` → `openStore`):
+
+- **Sin `DATABASE_URL`** → SQLite local (`node:sqlite`). Piloto y tests.
+- **Con `DATABASE_URL`** → Postgres (Supabase/Neon) vía `pg`. Producción / hosting gratis.
+
+```bash
+DATABASE_URL="postgres://user:pass@host/db" npm start
+```
+
+El esquema y las queries son comunes a ambos motores (alias citados para preservar
+el camelCase; placeholders `?` traducidos a `$n` para Postgres). La verificación
+contra un Postgres real se hará en T3.3 (deploy) con una connection string.
+
 Prueba end-to-end del flujo completo (sin abrir puerto):
 
 ```bash

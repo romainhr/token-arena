@@ -1,4 +1,5 @@
 import * as path from "path";
+import { PostgresDriver } from "./data/PostgresDriver";
 import { SqlDriver } from "./data/SqlDriver";
 import { SqliteDriver } from "./data/SqliteDriver";
 
@@ -75,4 +76,20 @@ export async function openSqlite(dbPath?: string): Promise<SqlDriver> {
   const driver = new SqliteDriver(file);
   await migrate(driver);
   return driver;
+}
+
+/**
+ * Abre el almacén de datos según el entorno:
+ *  - DATABASE_URL definido  -> Postgres (Supabase/Neon) — producción/hosting gratis.
+ *  - en otro caso           -> SQLite local (piloto/tests).
+ * Pasar un dbPath explícito fuerza SQLite (útil para tests en memoria).
+ */
+export async function openStore(dbPath?: string): Promise<SqlDriver> {
+  const url = process.env.DATABASE_URL;
+  if (url && !dbPath) {
+    const driver = new PostgresDriver(url);
+    await migrate(driver);
+    return driver;
+  }
+  return openSqlite(dbPath);
 }
