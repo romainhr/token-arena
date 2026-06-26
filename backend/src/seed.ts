@@ -1,7 +1,6 @@
 import assert from "node:assert";
 import { buildServer } from "./server";
-import { openDb } from "./db";
-import { Repo } from "./repo";
+import { createRepo } from "./repo";
 import { closeWeek } from "./cycle";
 import { currentWeekId } from "./week";
 
@@ -10,7 +9,7 @@ import { currentWeekId } from "./week";
  * Ejecuta: npm run build && npm run seed
  */
 async function main() {
-  const repo = new Repo(openDb(":memory:"));
+  const repo = await createRepo(":memory:");
   const app = buildServer(repo);
   const week = currentWeekId();
   const today = new Date().toISOString().slice(0, 10);
@@ -77,7 +76,7 @@ async function main() {
   assert.ok(league.length >= 1);
 
   // 7) Cierre semanal: winner-takes-all
-  const close = closeWeek(repo, week);
+  const close = await closeWeek(repo, week);
   const ours = close.find((r) => r.teamName === "Los Tokenizados")!;
   console.log("\nCierre semanal:");
   console.log(`  Ganador: ${ours.winnerName} se lleva ${ours.potAwarded}`);
@@ -85,7 +84,7 @@ async function main() {
   assert.strictEqual(ours.potAwarded, 5000, "se lleva todo el pote");
 
   // 8) Idempotencia: cerrar otra vez no duplica
-  const closeAgain = closeWeek(repo, week);
+  const closeAgain = await closeWeek(repo, week);
   assert.strictEqual(
     closeAgain.find((r) => r.teamName === "Los Tokenizados"),
     undefined,

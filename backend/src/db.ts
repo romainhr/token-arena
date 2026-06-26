@@ -1,23 +1,15 @@
-import { DatabaseSync } from "node:sqlite";
 import * as path from "path";
+import { SqlDriver } from "./data/SqlDriver";
+import { SqliteDriver } from "./data/SqliteDriver";
 
 /**
- * Capa de datos sobre node:sqlite (SQLite integrado en Node 24).
+ * Esquema y factoría de la capa de datos.
  *
- * Para el piloto interno SQLite basta y arranca sin servidor. El esquema y las
- * consultas son SQL estándar, de modo que migrar a PostgreSQL en la fase pública
- * (DESIGN.md §7) sea directo.
+ * El esquema es SQL estándar (TEXT/INTEGER, ON CONFLICT … DO UPDATE) para que el
+ * mismo migrate sirva en SQLite (piloto) y Postgres/D1 (T3.2/T3.4).
  */
-export function openDb(dbPath?: string): DatabaseSync {
-  const file = dbPath ?? path.join(process.cwd(), "tokenarena.db");
-  const db = new DatabaseSync(file);
-  db.exec("PRAGMA journal_mode = WAL;");
-  migrate(db);
-  return db;
-}
-
-function migrate(db: DatabaseSync): void {
-  db.exec(`
+export async function migrate(driver: SqlDriver): Promise<void> {
+  await driver.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       device_id TEXT UNIQUE NOT NULL,
@@ -75,4 +67,12 @@ function migrate(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_daily_team_date ON daily_scores (team_id, date);
     CREATE INDEX IF NOT EXISTS idx_pot_team_week ON pot_ledger (team_id, week_id);
   `);
+}
+
+/** Abre un driver SQLite ya migrado. */
+export async function openSqlite(dbPath?: string): Promise<SqlDriver> {
+  const file = dbPath ?? path.join(process.cwd(), "tokenarena.db");
+  const driver = new SqliteDriver(file);
+  await migrate(driver);
+  return driver;
 }

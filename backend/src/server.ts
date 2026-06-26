@@ -2,8 +2,7 @@ import Fastify from "fastify";
 import * as fs from "fs";
 import * as path from "path";
 import { closeWeek } from "./cycle";
-import { openDb } from "./db";
-import { HttpError, Repo } from "./repo";
+import { createRepo, HttpError, Repo } from "./repo";
 import { SyncRequest } from "./types";
 import { currentWeekId } from "./week";
 
@@ -46,7 +45,7 @@ export function buildServer(repo: Repo) {
     if (!body?.name || !body?.deviceId) {
       throw new HttpError(400, "Se requieren 'name' y 'deviceId'");
     }
-    const team = repo.createTeam(body.name, body.deviceId, body.mode ?? "internal");
+    const team = await repo.createTeam(body.name, body.deviceId, body.mode ?? "internal");
     return { teamId: team.id, name: team.name, inviteCode: team.inviteCode, mode: team.mode };
   });
 
@@ -56,8 +55,8 @@ export function buildServer(repo: Repo) {
     if (!body?.inviteCode || !body?.deviceId) {
       throw new HttpError(400, "Se requieren 'inviteCode' y 'deviceId'");
     }
-    const { team, user } = repo.joinTeam(body.inviteCode, body.deviceId, body.displayName);
-    return { teamId: team.id, name: team.name, members: repo.memberCount(team.id), userId: user.id };
+    const { team, user } = await repo.joinTeam(body.inviteCode, body.deviceId, body.displayName);
+    return { teamId: team.id, name: team.name, members: await repo.memberCount(team.id), userId: user.id };
   });
 
   // Sync de métricas (solo agregados). La extensión llama aquí periódicamente.
@@ -66,7 +65,7 @@ export function buildServer(repo: Repo) {
     if (!body?.teamCode || !body?.deviceId || !Array.isArray(body?.scores)) {
       throw new HttpError(400, "Payload de sync inválido");
     }
-    const { team, user, upserted } = repo.syncScores(
+    const { team, user, upserted } = await repo.syncScores(
       body.teamCode,
       body.deviceId,
       body.scores,
@@ -83,7 +82,7 @@ export function buildServer(repo: Repo) {
 
   // Aportar al pote (empresa o ad simulado).
   app.post<{ Params: { code: string } }>("/v1/teams/:code/pot", async (req) => {
-    const team = repo.teamByInvite(req.params.code);
+    const team = await repo.teamByInvite(req.params.code);
     if (!team) {
       throw new HttpError(404, "Código de equipo no encontrado");
     }
@@ -91,8 +90,9 @@ export function buildServer(repo: Repo) {
     if (typeof body?.amount !== "number") {
       throw new HttpError(400, "Se requiere 'amount' numérico");
     }
-    repo.addToPot(team.id, body.amount, body.source ?? "company", body.week ?? currentWeekId());
-    return { ok: true, potCents: repo.potForWeek(team.id, body.week ?? currentWeekId()) };
+    const week = body.week ?? currentWeekId();
+    await repo.addToPot(team.id, body.amount, body.source ?? "company", week);
+    return { ok: true, potCents: await repo.potForWeek(team.id, week) };
   });
 
   // Liga global.
@@ -103,14 +103,14 @@ export function buildServer(repo: Repo) {
   // Cierre semanal (winner-takes-all). En producción lo dispara un cron.
   app.post<{ Body: { week?: string } }>("/v1/cycle/close", async (req) => {
     const week = req.body?.week ?? currentWeekId();
-    return { week, results: closeWeek(repo, week) };
+    return { week, results: await closeWeek(repo, week) };
   });
 
   return app;
 }
 
 async function main() {
-  const repo = new Repo(openDb(DB_PATH));
+  const repo = await createRepo(DB_PATH);
   const app = buildServer(repo);
   await app.listen({ port: PORT, host: "0.0.0.0" });
 }

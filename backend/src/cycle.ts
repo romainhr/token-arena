@@ -17,36 +17,23 @@ export interface WeeklyClose {
  * Reglas (DESIGN.md §2):
  *  - Solo equipos con >= 2 miembros activos optan al pote.
  *  - Gana el miembro con mayor Score agregado de la semana.
- *  - Desempate: (a) Score, (b) días activos, (c) primer evento — ya viene
- *    ordenado por la consulta del leaderboard (Score desc); el orden estable
- *    de SQLite preserva inserción para empates, suficiente en Fase 1.
- *
  * Idempotente: si la semana ya está cerrada para un equipo, no la recalcula.
  */
-export function closeWeek(repo: Repo, weekId: string): WeeklyClose[] {
-  const db = repo.rawDb();
-  const teams = db.prepare("SELECT id, name, invite_code FROM teams").all() as any[];
+export async function closeWeek(repo: Repo, weekId: string): Promise<WeeklyClose[]> {
+  const teams = await repo.listTeams();
   const results: WeeklyClose[] = [];
 
-  const already = db.prepare(
-    "SELECT 1 FROM weekly_results WHERE team_id = ? AND week_id = ?"
-  );
-  const insert = db.prepare(
-    `INSERT INTO weekly_results (team_id, week_id, winner_user_id, pot_awarded, closed_at)
-     VALUES (?, ?, ?, ?, ?)`
-  );
-
-  for (const t of teams) {
-    if (already.get(t.id, weekId)) {
+  for (const team of teams) {
+    if (await repo.weeklyResultExists(team.id, weekId)) {
       continue; // ya cerrada — idempotente
     }
-    const board = repo.teamLeaderboard(t.invite_code, weekId);
+    const board = await repo.leaderboardForTeam(team, weekId);
     const pot = board.potCents;
 
     if (!board.eligible) {
       results.push({
-        teamId: t.id,
-        teamName: t.name,
+        teamId: team.id,
+        teamName: team.name,
         weekId,
         eligible: false,
         winnerUserId: null,
@@ -58,10 +45,10 @@ export function closeWeek(repo: Repo, weekId: string): WeeklyClose[] {
     }
 
     const winner = board.entries[0] ?? null;
-    insert.run(t.id, weekId, winner?.userId ?? null, winner ? pot : 0, Date.now());
+    await repo.recordWeeklyResult(team.id, weekId, winner?.userId ?? null, winner ? pot : 0);
     results.push({
-      teamId: t.id,
-      teamName: t.name,
+      teamId: team.id,
+      teamName: team.name,
       weekId,
       eligible: true,
       winnerUserId: winner?.userId ?? null,
