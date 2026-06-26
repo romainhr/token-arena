@@ -13,3 +13,7 @@ tokenarena.db-*
 .dolt/
 *.db
 .beads-credential-key
+
+# beads: export local con identidad personal — no publicar
+.beads/issues.jsonl
+.beads/interactions.jsonl
