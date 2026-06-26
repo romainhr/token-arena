@@ -33,6 +33,29 @@ test("aplica el tope diario de tokens", () => {
   assert.ok(day.breakdown.notes.some((n) => n.includes("Tope diario")));
 });
 
+test("tope por-herramienta limita cada herramienta antes de sumar", () => {
+  const engine = new ScoreEngine({ dailyTokenCap: 1_000_000, perToolDailyCap: { "claude-code": 1000 } });
+  // 3 sesiones claude-code (diversidad 1.0, profundidad 1.2) sumando 5000, topadas a 1000.
+  const day = engine.computeDaily([
+    session({ sessionId: "a", tool: "claude-code", tokensNorm: 3000, messageCount: 8 }),
+    session({ sessionId: "b", tool: "claude-code", tokensNorm: 1000, messageCount: 8 }),
+    session({ sessionId: "c", tool: "claude-code", tokensNorm: 1000, messageCount: 8 }),
+  ])[0];
+  assert.strictEqual(day.breakdown.cappedTokens, 1000, "claude-code topado a 1000");
+  assert.ok(day.breakdown.notes.some((n) => n.includes("por-herramienta")));
+});
+
+test("tope por-herramienta es independiente entre herramientas", () => {
+  const engine = new ScoreEngine({ dailyTokenCap: 1_000_000, perToolDailyCap: { "claude-code": 1000 } });
+  // claude-code topado a 1000; cursor sin tope -> 500 cuenta entero. Total 1500.
+  const day = engine.computeDaily([
+    session({ sessionId: "a", tool: "claude-code", tokensNorm: 5000, messageCount: 8 }),
+    session({ sessionId: "b", tool: "cursor", tokensNorm: 500, messageCount: 8 }),
+    session({ sessionId: "c", tool: "cursor", tokensNorm: 0, messageCount: 8 }),
+  ])[0];
+  assert.strictEqual(day.breakdown.cappedTokens, 1500);
+});
+
 test("factor de profundidad penaliza sesiones de un solo turno", () => {
   const engine = new ScoreEngine({ dailyTokenCap: 1_000_000 });
   const shallow = engine.computeDaily([

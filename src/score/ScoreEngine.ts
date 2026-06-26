@@ -1,8 +1,14 @@
 import { NormalizedSession } from "../MetricsCollector";
+import { ToolId } from "../providers/types";
 
 export interface ScoreOptions {
-  /** Tope diario de tokens normalizados que cuentan (anti "máquina quemando"). */
+  /** Tope diario global de tokens normalizados que cuentan (anti "máquina quemando"). */
   dailyTokenCap: number;
+  /**
+   * Tope diario por herramienta (anti "quemar en una sola herramienta"). Cada
+   * herramienta se topa ANTES de sumar; luego se aplica el tope global. Opcional.
+   */
+  perToolDailyCap?: Partial<Record<ToolId, number>>;
 }
 
 export interface DailyScore {
@@ -54,7 +60,14 @@ export class ScoreEngine {
 
   private scoreDay(date: string, daySessions: NormalizedSession[]): DailyScore {
     const tokensNorm = daySessions.reduce((acc, s) => acc + s.tokensNorm, 0);
-    const cappedTokens = Math.min(tokensNorm, this.options.dailyTokenCap);
+
+    // Tope por-herramienta: cada herramienta se limita antes de sumar.
+    const perToolCap = this.options.perToolDailyCap;
+    const perToolCapped = perToolCap
+      ? sumPerToolCapped(daySessions, perToolCap)
+      : tokensNorm;
+
+    const cappedTokens = Math.min(perToolCapped, this.options.dailyTokenCap);
 
     const depthFactor = this.depthFactor(daySessions);
     const diversityFactor = this.diversityFactor(daySessions);
@@ -62,8 +75,11 @@ export class ScoreEngine {
     const score = Math.round(cappedTokens * depthFactor * diversityFactor);
 
     const notes: string[] = [];
-    if (tokensNorm > this.options.dailyTokenCap) {
-      notes.push(`Tope diario aplicado (${this.options.dailyTokenCap.toLocaleString()} tokens).`);
+    if (perToolCapped < tokensNorm) {
+      notes.push("Tope por-herramienta aplicado (no puedes ganar quemando en una sola).");
+    }
+    if (perToolCapped > this.options.dailyTokenCap) {
+      notes.push(`Tope diario global aplicado (${this.options.dailyTokenCap.toLocaleString()} tokens).`);
     }
     if (depthFactor < 1) {
       notes.push("Muchas sesiones de un solo turno: factor de profundidad reducido.");
@@ -103,4 +119,21 @@ export class ScoreEngine {
     if (sessions.length === 2) return 0.85;
     return 0.6;
   }
+}
+
+/** Suma los tokens del día topando cada herramienta a su límite antes de sumar. */
+function sumPerToolCapped(
+  sessions: NormalizedSession[],
+  perToolCap: Partial<Record<ToolId, number>>
+): number {
+  const byTool = new Map<ToolId, number>();
+  for (const s of sessions) {
+    byTool.set(s.tool, (byTool.get(s.tool) ?? 0) + s.tokensNorm);
+  }
+  let total = 0;
+  for (const [tool, sum] of byTool) {
+    const cap = perToolCap[tool];
+    total += cap !== undefined ? Math.min(sum, cap) : sum;
+  }
+  return total;
 }

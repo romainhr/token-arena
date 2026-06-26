@@ -87,11 +87,12 @@ function schedulePolling(collector: MetricsCollector): void {
 async function runCycle(collector: MetricsCollector): Promise<void> {
   const cfg = vscode.workspace.getConfiguration("tokenArena");
   const dailyTokenCap = cfg.get<number>("dailyTokenCap", 2_000_000);
+  const perToolDailyCap = cfg.get<Record<string, number>>("perToolDailyCap", {});
   const teamCode = cfg.get<string>("teamCode", "");
   const serverUrl = cfg.get<string>("serverUrl", "");
 
   const sessions = await collector.collect();
-  const engine = new ScoreEngine({ dailyTokenCap });
+  const engine = new ScoreEngine({ dailyTokenCap, perToolDailyCap });
   latestScores = engine.computeDaily(sessions);
 
   const today = toLocalDate(new Date());

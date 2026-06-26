@@ -45,7 +45,12 @@
         "tokenArena.dailyTokenCap": {
           "type": "number",
           "default": 2000000,
-          "description": "Tope diario de tokens que cuentan para el Score (anti-abuso)."
+          "description": "Tope diario global de tokens que cuentan para el Score (anti-abuso)."
+        },
+        "tokenArena.perToolDailyCap": {
+          "type": "object",
+          "default": {},
+          "description": "Tope diario por herramienta (ej. {\"claude-code\": 1500000}). Cada herramienta se topa antes de sumar; evita ganar quemando en una sola."
         },
         "tokenArena.teamCode": {
           "type": "string",
